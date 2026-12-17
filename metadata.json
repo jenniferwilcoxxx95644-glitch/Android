@@ -1,0 +1,8 @@
+{
+  "name": "Android Pay",
+  "description": "Peer-to-peer money transfer feature for searching contacts, entering amounts and notes, and confirming funds transfers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

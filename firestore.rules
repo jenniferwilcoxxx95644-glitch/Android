@@ -1,0 +1,290 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny all paths not explicitly matched below.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Security Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserWallet(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'balance',
+          'accountHolder',
+          'accountHandle',
+          'cardLast4',
+          'seeded',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'balance',
+          'accountHolder',
+          'accountHandle',
+          'cardLast4',
+          'seeded',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == userId
+        && isValidId(data.uid)
+        && (data.balance is int || data.balance is float)
+        && data.balance >= 0
+        && data.balance <= 1000000
+        && data.accountHolder is string
+        && data.accountHolder.size() >= 1
+        && data.accountHolder.size() <= 100
+        && data.accountHandle is string
+        && data.accountHandle.size() >= 2
+        && data.accountHandle.size() <= 50
+        && data.cardLast4 is string
+        && data.cardLast4.size() == 4
+        && data.cardLast4.matches('^[0-9]{4}$')
+        && data.seeded is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWalletContact(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'name',
+          'nameLower',
+          'handle',
+          'phone',
+          'email',
+          'initials',
+          'accentTone',
+          'isFavorite',
+          'transferCount',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'name',
+          'nameLower',
+          'handle',
+          'phone',
+          'email',
+          'avatarUrl',
+          'initials',
+          'accentTone',
+          'lastSentIso',
+          'isFavorite',
+          'transferCount',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 80
+        && data.nameLower is string
+        && data.nameLower.size() >= 1
+        && data.nameLower.size() <= 80
+        && data.handle is string
+        && data.handle.size() >= 2
+        && data.handle.size() <= 50
+        && data.phone is string
+        && data.phone.size() >= 1
+        && data.phone.size() <= 30
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 120
+        && isOptionalString(data, 'avatarUrl', 300)
+        && data.initials is string
+        && data.initials.size() >= 1
+        && data.initials.size() <= 4
+        && data.accentTone is string
+        && data.accentTone.size() >= 1
+        && data.accentTone.size() <= 60
+        && isOptionalString(data, 'lastSentIso', 40)
+        && data.isFavorite is bool
+        && (data.transferCount is int || data.transferCount is float)
+        && data.transferCount >= 0
+        && data.transferCount <= 100000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPeerTransfer(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'referenceCode',
+          'contactId',
+          'contactName',
+          'contactHandle',
+          'direction',
+          'status',
+          'amount',
+          'dateIso',
+          'fundingSource',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'referenceCode',
+          'contactId',
+          'contactName',
+          'contactHandle',
+          'avatarUrl',
+          'direction',
+          'status',
+          'amount',
+          'dateIso',
+          'fundingSource',
+          'note',
+          'createdAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.referenceCode is string
+        && data.referenceCode.size() >= 9
+        && data.referenceCode.size() <= 12
+        && data.referenceCode.matches('^AP-[0-9]{6}$')
+        && data.contactId is string
+        && isValidId(data.contactId)
+        && data.contactName is string
+        && data.contactName.size() >= 1
+        && data.contactName.size() <= 80
+        && data.contactHandle is string
+        && data.contactHandle.size() >= 2
+        && data.contactHandle.size() <= 50
+        && isOptionalString(data, 'avatarUrl', 300)
+        && data.direction in ['sent', 'received']
+        && data.status in ['completed', 'pending']
+        && (data.amount is int || data.amount is float)
+        && data.amount > 0
+        && data.amount <= 10000
+        && data.dateIso is string
+        && data.dateIso.size() >= 20
+        && data.dateIso.size() <= 40
+        && data.fundingSource is string
+        && data.fundingSource.size() >= 1
+        && data.fundingSource.size() <= 80
+        && isOptionalString(data, 'note', 140)
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidUserWallet(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidUserWallet(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['balance', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['accountHolder', 'accountHandle', 'updatedAt'])
+        );
+
+      allow delete: if false;
+
+      match /contacts/{contactId} {
+        allow get: if isValidId(userId) && isValidId(contactId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(contactId)
+          && isVerifiedOwner(userId)
+          && isValidWalletContact(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isValidId(userId)
+          && isValidId(contactId)
+          && isVerifiedOwner(userId)
+          && isValidWalletContact(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['lastSentIso', 'transferCount', 'updatedAt'])
+              && incoming().transferCount >= existing().transferCount
+            ) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['isFavorite', 'updatedAt'])
+          );
+
+        allow delete: if isValidId(userId) && isValidId(contactId) && isVerifiedOwner(userId);
+      }
+
+      match /transfers/{transferId} {
+        allow get: if isValidId(userId) && isValidId(transferId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(transferId)
+          && isVerifiedOwner(userId)
+          && isValidPeerTransfer(incoming(), userId)
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId))
+          && existsAfter(/databases/$(database)/documents/users/$(userId)/contacts/$(incoming().contactId));
+
+        allow update: if isValidId(userId)
+          && isValidId(transferId)
+          && isVerifiedOwner(userId)
+          && existing().status != 'completed'
+          && isValidPeerTransfer(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().amount == existing().amount
+          && incoming().contactId == existing().contactId
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+
+        allow delete: if isValidId(userId) && isValidId(transferId) && isVerifiedOwner(userId);
+      }
+    }
+  }
+}

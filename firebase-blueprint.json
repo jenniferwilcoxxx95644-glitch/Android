@@ -1,0 +1,278 @@
+{
+  "entities": {
+    "UserWallet": {
+      "title": "UserWallet",
+      "description": "Compact owner-scoped wallet summary for Android Pay balance and linked card metadata.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the wallet owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "balance": {
+          "type": "number",
+          "description": "Current available Android Pay balance in USD."
+        },
+        "accountHolder": {
+          "type": "string",
+          "description": "Display name of the wallet holder.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "accountHandle": {
+          "type": "string",
+          "description": "Public cash handle of the wallet holder.",
+          "minLength": 2,
+          "maxLength": 50
+        },
+        "cardLast4": {
+          "type": "string",
+          "description": "Last four digits of the primary backup card.",
+          "minLength": 4,
+          "maxLength": 4,
+          "pattern": "^[0-9]{4}$"
+        },
+        "seeded": {
+          "type": "boolean",
+          "description": "Flag ensuring initial starter contacts and transfers are only seeded once."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the wallet was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest wallet update."
+        }
+      },
+      "required": [
+        "uid",
+        "balance",
+        "accountHolder",
+        "accountHandle",
+        "cardLast4",
+        "seeded",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WalletContact": {
+      "title": "WalletContact",
+      "description": "Private peer-to-peer recipient contact owned by a signed-in user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who owns this contact.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Full display name of the contact.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "nameLower": {
+          "type": "string",
+          "description": "Lowercase contact name used for bounded Firestore prefix search.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "handle": {
+          "type": "string",
+          "description": "Contact payment handle (e.g. $marcus.vance).",
+          "minLength": 2,
+          "maxLength": 50
+        },
+        "phone": {
+          "type": "string",
+          "description": "Contact phone number.",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Contact email address (strictly owner-scoped PII).",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "avatarUrl": {
+          "type": "string",
+          "description": "Relative asset path or HTTPS avatar URL.",
+          "maxLength": 300
+        },
+        "initials": {
+          "type": "string",
+          "description": "Fallback avatar initials.",
+          "minLength": 1,
+          "maxLength": 4
+        },
+        "accentTone": {
+          "type": "string",
+          "description": "Tailwind color token class for initials badge.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "lastSentIso": {
+          "type": "string",
+          "description": "ISO timestamp of the most recent transfer with this contact.",
+          "maxLength": 40
+        },
+        "isFavorite": {
+          "type": "boolean",
+          "description": "Whether this contact appears in Quick Recipients."
+        },
+        "transferCount": {
+          "type": "number",
+          "description": "Denormalized count of peer transfers with this contact to avoid scanning transfers on the Contacts screen."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the contact was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest contact update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "nameLower",
+        "handle",
+        "phone",
+        "email",
+        "initials",
+        "accentTone",
+        "isFavorite",
+        "transferCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PeerTransfer": {
+      "title": "PeerTransfer",
+      "description": "Immutable peer-to-peer transfer record owned by a signed-in user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the wallet owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "referenceCode": {
+          "type": "string",
+          "description": "Unique six-digit transfer reference code.",
+          "minLength": 9,
+          "maxLength": 12,
+          "pattern": "^AP-[0-9]{6}$"
+        },
+        "contactId": {
+          "type": "string",
+          "description": "Document ID of the referenced contact in /users/{userId}/contacts.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "contactName": {
+          "type": "string",
+          "description": "Snapshot of recipient/sender display name.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "contactHandle": {
+          "type": "string",
+          "description": "Snapshot of recipient/sender handle.",
+          "minLength": 2,
+          "maxLength": 50
+        },
+        "avatarUrl": {
+          "type": "string",
+          "description": "Snapshot of recipient/sender avatar asset path.",
+          "maxLength": 300
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["sent", "received"],
+          "description": "Whether funds were sent or received."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["completed", "pending"],
+          "description": "Settlement status of the transfer."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Positive USD amount between 0.01 and 10000."
+        },
+        "dateIso": {
+          "type": "string",
+          "description": "ISO-8601 timestamp used for chronological sorting and display.",
+          "minLength": 20,
+          "maxLength": 40
+        },
+        "fundingSource": {
+          "type": "string",
+          "description": "Payment instrument used to fund the transfer.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional transfer memo up to 140 characters.",
+          "maxLength": 140
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the transfer record was created."
+        }
+      },
+      "required": [
+        "ownerId",
+        "referenceCode",
+        "contactId",
+        "contactName",
+        "contactHandle",
+        "direction",
+        "status",
+        "amount",
+        "dateIso",
+        "fundingSource",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserWallet"
+      },
+      "description": "Owner-only wallet summary document storing balance and profile metadata."
+    },
+    "/users/{userId}/contacts/{contactId}": {
+      "schema": {
+        "$ref": "#/entities/WalletContact"
+      },
+      "description": "Owner-only recipient directory subcollection with denormalized transferCount for zero-join contact listing."
+    },
+    "/users/{userId}/transfers/{transferId}": {
+      "schema": {
+        "$ref": "#/entities/PeerTransfer"
+      },
+      "description": "Owner-only peer transfer ledger subcollection queried with direction filters and dateIso cursor pagination."
+    }
+  }
+}
